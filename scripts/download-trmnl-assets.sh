@@ -148,6 +148,18 @@ for pair in "${PLUGIN_ICONS[@]}"; do
     fi
 done
 
+# The weather, tempest_weather_station and lunar_calendar views request icons from
+# /images/plugins/weather/, and only this help article lists the full set.
+echo "Downloading weather icons..."
+mkdir -p "$ASSETS_DIR/images/plugins/weather"
+curl -sL "https://help.usetrmnl.com/en/articles/11823386-weather-icons" \
+    | grep -oE '/images/plugins/weather/[A-Za-z0-9_/-]+\.svg' | sort | uniq | while read -r icon_path; do
+    mkdir -p "$(dirname "$ASSETS_DIR$icon_path")"
+    if ! curl -sfL "https://trmnl.com$icon_path" -o "$ASSETS_DIR$icon_path"; then
+        echo "Warning: failed to download $icon_path"
+    fi
+done
+
 # Download Google Fonts Inter
 echo "Downloading Google Fonts Inter..."
 # First get the CSS which contains the font URLs
@@ -193,6 +205,12 @@ echo "JavaScript files:"
 check_file "$ASSETS_DIR/js/plugins.js"
 check_file "$ASSETS_DIR/plugin-render/dithering.js"
 check_file "$ASSETS_DIR/plugin-render/asset-deduplication.js"
+
+echo ""
+echo "Lunar phase icons:"
+for phase in new waxing-crescent-3 first-quarter waxing-gibbous-3 full waning-gibbous-3 third-quarter waning-crescent-3; do
+    check_file "$ASSETS_DIR/images/plugins/weather/wi-moon-alt-$phase.svg"
+done
 
 echo ""
 echo "Font files:"

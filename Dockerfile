@@ -8,7 +8,7 @@ COPY ui/ ui/
 COPY locales/ locales/
 RUN cd ui && npm run build
 
-FROM --platform=$BUILDPLATFORM golang:1.24-alpine AS go-base
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS go-base
 WORKDIR /app
 
 # Build backend
@@ -44,7 +44,7 @@ RUN --mount=type=cache,target=/root/.cache \
 
 
 # Ruby setup stage - use Alpine's Ruby and install gems
-FROM alpine:3.22 AS ruby-setup
+FROM alpine:3.24 AS ruby-setup
 
 # Install Ruby and build dependencies for gems
 RUN apk add --no-cache \
@@ -73,20 +73,21 @@ RUN gem install \
 
 # SEC ticker data for stock_price. Fetched in its own stage because the final image
 # deletes curl after unpacking s6.
-FROM alpine:3.22 AS ticker-data
+FROM alpine:3.24 AS ticker-data
 RUN apk add --no-cache curl ruby
 WORKDIR /work
 COPY embedded_ruby/scripts/download-ticker-data ./
 RUN chmod +x download-ticker-data && ./download-ticker-data
 
 # Final image
-FROM alpine:3.22
+FROM alpine:3.24
 
 ARG S6_OVERLAY_VERSION=3.2.1.0
 ARG TARGETARCH
 
 # Install minimal runtime dependencies including Ruby
-RUN apk add --no-cache \
+RUN apk upgrade --no-cache \
+    && apk add --no-cache \
       ca-certificates \
       postgresql-client \
       tzdata \

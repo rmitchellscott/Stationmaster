@@ -138,6 +138,12 @@ func OIDCAuthHandler(c *gin.Context) {
 		return
 	}
 
+	// Already signed in, so skip the round trip to the provider
+	if checkJWTToken(c) != nil {
+		c.Redirect(http.StatusFound, oidcSuccessRedirectURL())
+		return
+	}
+
 	// Generate state parameter for CSRF protection
 	state, err := generateState()
 	if err != nil {
@@ -169,7 +175,6 @@ func OIDCAuthHandler(c *gin.Context) {
 	authURL := oauth2Config.AuthCodeURL(state,
 		oauth2.S256ChallengeOption(verifier),
 		oauth2.SetAuthURLParam("nonce", nonce),
-		oauth2.SetAuthURLParam("prompt", "select_account"),
 	)
 
 	c.Redirect(http.StatusFound, authURL)
@@ -518,13 +523,18 @@ func handleOIDCMultiUserAuth(c *gin.Context, username, email, name, subject stri
 	c.SetCookie("oidc_id_token", rawIDToken, int(sessionTimeout.Seconds()), "/", "", secure, true)
 
 	// Redirect to frontend
-	redirectURL := config.Get("OIDC_SUCCESS_REDIRECT_URL", "")
-	if redirectURL == "" {
-		redirectURL = "/" // Default to home page
-	}
+	redirectURL := oidcSuccessRedirectURL()
 	oidcDebug("OIDC authentication successful, redirecting", "username", user.Username, "user_id", user.ID, "admin", user.IsAdmin, "redirect_url", redirectURL)
 	c.Redirect(http.StatusFound, redirectURL)
 	return nil
+}
+
+// oidcSuccessRedirectURL returns where to send the user once signed in, defaulting to the home page
+func oidcSuccessRedirectURL() string {
+	if redirectURL := config.Get("OIDC_SUCCESS_REDIRECT_URL", ""); redirectURL != "" {
+		return redirectURL
+	}
+	return "/"
 }
 
 // generateState generates a secure random state parameter

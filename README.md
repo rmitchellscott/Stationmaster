@@ -294,6 +294,10 @@ docker build -t stationmaster .
 - Use PostgreSQL for production deployments
 - Consider using file-based secrets for sensitive configuration
 
+## Support
+
+For bug reports, feature requests, and questions, go to [support.scottlabs.io/p/stationmaster](https://support.scottlabs.io/p/stationmaster).
+
 ## License
 Copyright (C) 2025 Mitchell Scott
 
